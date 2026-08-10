@@ -1,11 +1,11 @@
 {
-    "name": "primeiro_app",
-    "short_name": "primeiro_app",
+    "name": "Suprindus — Catálogo Industrial",
+    "short_name": "Suprindus",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Catálogo digital de suprimentos industriais para o parque de Jaraguá do Sul.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
