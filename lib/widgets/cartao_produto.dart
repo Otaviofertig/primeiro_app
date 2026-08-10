@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:primeiro_app/models/produto.dart';
 import 'package:primeiro_app/theme/app_theme.dart';
+import 'package:primeiro_app/utils/formato.dart';
 import 'package:primeiro_app/widgets/etiqueta.dart';
 import 'package:primeiro_app/widgets/etiqueta_estoque.dart';
 
@@ -16,12 +17,16 @@ class CartaoProduto extends StatelessWidget {
     required this.favorito,
     required this.onToque,
     required this.onAlternarFavorito,
+    this.quantidadeNoOrcamento = 0,
   });
 
   final Produto produto;
 
   /// Estado de favorito controlado pela Home (`setState`).
   final bool favorito;
+
+  /// Quantidade deste item já incluída no orçamento; `0` esconde a faixa.
+  final int quantidadeNoOrcamento;
 
   /// Abre a tela de detalhes do item.
   final VoidCallback onToque;
@@ -140,6 +145,11 @@ class CartaoProduto extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (quantidadeNoOrcamento > 0)
+                        _FaixaOrcamento(
+                          produto: produto,
+                          quantidade: quantidadeNoOrcamento,
+                        ),
                     ],
                   ),
                 ),
@@ -147,6 +157,47 @@ class CartaoProduto extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Faixa que aparece no cartão quando o item já está no orçamento.
+class _FaixaOrcamento extends StatelessWidget {
+  const _FaixaOrcamento({required this.produto, required this.quantidade});
+
+  final Produto produto;
+  final int quantidade;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: esquema.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle, size: 15, color: esquema.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '$quantidade ${produto.unidade} no orçamento · '
+              '${formatarReal(produto.subtotal(quantidade))}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: esquema.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
