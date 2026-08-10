@@ -1,30 +1,50 @@
-// This is a basic Flutter widget test.
+// Testes de widget do catálogo digital de suprimentos industriais.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Rode com `flutter test`.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:primeiro_app/data/catalogo.dart';
 import 'package:primeiro_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('a Home abre listando o catálogo', (WidgetTester tester) async {
+    await tester.pumpWidget(const AppCatalogo());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text(Catalogo.nomeDistribuidora), findsOneWidget);
+    expect(
+      find.text('${Catalogo.produtos.length} itens encontrados'),
+      findsOneWidget,
+    );
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('o filtro de categoria reduz a lista com setState', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const AppCatalogo());
+
+    // O filtro fica numa faixa rolável na horizontal: é preciso trazê-lo à tela.
+    await tester.ensureVisible(find.text('EPI'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('EPI'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final quantidadeEpi = Catalogo.produtos
+        .where((p) => p.categoria.rotulo == 'EPI')
+        .length;
+    expect(find.text('$quantidadeEpi itens encontrados'), findsOneWidget);
+  });
+
+  testWidgets('o botão da AppBar alterna o tema', (WidgetTester tester) async {
+    await tester.pumpWidget(const AppCatalogo());
+
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.dark_mode_outlined));
+    await tester.pump();
+
+    expect(find.byIcon(Icons.light_mode), findsOneWidget);
   });
 }
