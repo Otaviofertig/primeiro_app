@@ -23,34 +23,32 @@ class FiltroCategorias extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: AppTheme.superficie(context),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      // `Wrap` em vez de rolagem horizontal: os chips quebram para a linha
+      // seguinte, então nenhuma categoria fica escondida fora da tela.
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _Chip(
+            rotulo: 'Todas',
+            icone: Icons.apps,
+            cor: Theme.of(context).colorScheme.primary,
+            ativo: selecionada == null,
+            onToque: () => onSelecionar(null),
+          ),
+          for (final categoria in Categoria.values)
             _Chip(
-              rotulo: 'Todas',
-              icone: Icons.apps,
-              cor: Theme.of(context).colorScheme.primary,
-              ativo: selecionada == null,
-              onToque: () => onSelecionar(null),
-            ),
-            for (final categoria in Categoria.values) ...[
-              const SizedBox(width: 8),
-              _Chip(
-                rotulo: categoria.rotulo,
-                icone: categoria.icone,
-                cor: categoria.cor,
-                ativo: selecionada == categoria,
-                // Tocar na categoria já ativa limpa o filtro.
-                onToque: () => onSelecionar(
-                  selecionada == categoria ? null : categoria,
-                ),
+              rotulo: categoria.rotulo,
+              icone: categoria.icone,
+              cor: categoria.cor,
+              ativo: selecionada == categoria,
+              // Tocar na categoria já ativa limpa o filtro.
+              onToque: () => onSelecionar(
+                selecionada == categoria ? null : categoria,
               ),
-            ],
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
