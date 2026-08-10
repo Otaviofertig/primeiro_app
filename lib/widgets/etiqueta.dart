@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:primeiro_app/theme/app_theme.dart';
+
 /// Selo compacto (`Container` + `Row`) usado para categoria, estoque e avisos.
 ///
 /// Centraliza o formato das etiquetas para que as duas telas fiquem coerentes.
@@ -21,7 +23,7 @@ class Etiqueta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final corConteudo = preenchida ? Colors.white : cor;
+    final corConteudo = preenchida ? AppTheme.contraste(cor) : cor;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),

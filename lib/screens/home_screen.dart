@@ -333,7 +333,7 @@ class _Cabecalho extends StatelessWidget {
               const SizedBox(width: 10),
               const _Indicador(
                 valor: '1h',
-                rotulo: 'retira no balcão',
+                rotulo: 'retirada',
                 icone: Icons.local_shipping_outlined,
               ),
             ],

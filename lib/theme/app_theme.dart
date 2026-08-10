@@ -42,6 +42,11 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          // Sem isto o Material 3 deixa a ação principal quase branca.
+          backgroundColor: esquema.primary,
+          foregroundColor: esquema.onPrimary,
+          disabledBackgroundColor: esquema.onSurface.withValues(alpha: 0.12),
+          disabledForegroundColor: esquema.onSurface.withValues(alpha: 0.38),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -59,6 +64,16 @@ class AppTheme {
         ),
       ),
     );
+  }
+
+  /// Escolhe texto claro ou escuro conforme o fundo sólido informado.
+  ///
+  /// Necessário porque as cores de destaque mudam de tom entre os dois temas:
+  /// o azul do tema escuro é claro e pede texto escuro por cima.
+  static Color contraste(Color fundo) {
+    return ThemeData.estimateBrightnessForColor(fundo) == Brightness.dark
+        ? Colors.white
+        : const Color(0xFF10181F);
   }
 
   /// Cor de fundo dos cartões e blocos de conteúdo.

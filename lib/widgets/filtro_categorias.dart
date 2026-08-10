@@ -74,8 +74,9 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final corConteudo =
-        ativo ? Colors.white : Theme.of(context).colorScheme.onSurfaceVariant;
+    final corConteudo = ativo
+        ? AppTheme.contraste(cor)
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return GestureDetector(
       onTap: onToque,
