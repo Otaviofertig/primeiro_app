@@ -103,6 +103,9 @@ lib/
 │   └── app_theme.dart            # temas claro e escuro, gradientes, contraste
 └── utils/
     └── formato.dart              # formatação de real e plural em pt-BR
+
+tool/
+└── servir.dart                   # servidor estático para abrir o build web
 ```
 
 Decisões que valem registro:
@@ -126,7 +129,40 @@ Requer Flutter 3.44 ou superior (o projeto foi feito no 3.44.9 / Dart 3.12.2).
 ```bash
 flutter pub get
 flutter run              # escolha o dispositivo (Android, iOS, Chrome)
-flutter run -d chrome    # direto no navegador
+flutter run -d chrome    # abre direto numa aba do navegador
+```
+
+### No navegador, a partir do build
+
+```bash
+flutter build web                  # gera build/web
+dart run tool/servir.dart          # http://localhost:8080
+dart run tool/servir.dart 9000     # outra porta
+```
+
+**Abrir o `index.html` com dois cliques não funciona** — nem o de `web/`, nem o
+de `build/web/`:
+
+- `web/index.html` é o **template** do Flutter. Ele tem
+  `<base href="$FLUTTER_BASE_HREF">`, um marcador substituído durante o build, e
+  carrega `flutter_bootstrap.js`, arquivo que só passa a existir depois de
+  `flutter build web`.
+- Já o `build/web/index.html` é a página real, mas o navegador recusa carregar
+  os módulos e o WebAssembly por `file://`: é preciso servir por HTTP.
+
+Daí o [tool/servir.dart](tool/servir.dart): um servidor estático escrito só com
+`dart:io`, sem dependências, que entrega a pasta `build/web` com os tipos de
+conteúdo corretos (inclusive `application/wasm`) e reescreve o `<base href>`
+para `/` — assim o mesmo build serve para o GitHub Pages e para a máquina local.
+
+### Versão publicada
+
+O build de produção fica na branch `gh-pages`, servido pelo GitHub Pages em
+**https://otaviofertig.github.io/primeiro_app/** — abre em qualquer navegador,
+sem instalar nada. Para regerar:
+
+```bash
+flutter build web --release --base-href /primeiro_app/
 ```
 
 Testes de widget:
@@ -156,6 +192,8 @@ O trabalho foi feito em branches curtas, uma por etapa, com merge na `main`:
 | `feat/orcamento` | seletor de quantidade e orçamento |
 | `fix/acabamento-visual` | contraste, botão principal e identidade |
 | `docs/readme` | esta documentação e as mídias |
+| `feat/servidor-web` | servidor local do build e publicação no Pages |
+| `gh-pages` | apenas o build de produção servido pelo GitHub Pages |
 
 ---
 
