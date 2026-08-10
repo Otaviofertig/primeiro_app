@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:primeiro_app/data/catalogo.dart';
 import 'package:primeiro_app/models/categoria.dart';
 import 'package:primeiro_app/models/produto.dart';
+import 'package:primeiro_app/models/retorno_detalhes.dart';
+import 'package:primeiro_app/screens/detalhes_screen.dart';
 import 'package:primeiro_app/utils/formato.dart';
 import 'package:primeiro_app/widgets/cartao_produto.dart';
 import 'package:primeiro_app/widgets/filtro_categorias.dart';
@@ -152,11 +154,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // TODO(detalhes): substituir pelo Navigator.push da tela de detalhes.
-  void _abrirDetalhes(Produto produto) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Detalhes de ${produto.nome} em construção.')),
+  /// Empilha a tela de detalhes e aguarda o que ela devolve no `pop`.
+  Future<void> _abrirDetalhes(Produto produto) async {
+    final retorno = await Navigator.push<RetornoDetalhes>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetalhesScreen(
+          produto: produto,
+          favoritoInicial: _favoritos.contains(produto.id),
+        ),
+      ),
     );
+
+    // O retorno é nulo se a rota foi fechada sem passar pelos nossos botões.
+    if (retorno == null || !mounted) return;
+
+    setState(() {
+      if (retorno.favorito) {
+        _favoritos.add(produto.id);
+      } else {
+        _favoritos.remove(produto.id);
+      }
+    });
   }
 }
 
