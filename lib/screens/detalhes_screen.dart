@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:primeiro_app/models/produto.dart';
 import 'package:primeiro_app/models/retorno_detalhes.dart';
 import 'package:primeiro_app/theme/app_theme.dart';
+import 'package:primeiro_app/utils/formato.dart';
 import 'package:primeiro_app/widgets/etiqueta.dart';
 import 'package:primeiro_app/widgets/etiqueta_estoque.dart';
+import 'package:primeiro_app/widgets/seletor_quantidade.dart';
 
 /// Segunda tela do app: ficha completa de um item do catálogo.
 ///
@@ -15,12 +17,16 @@ class DetalhesScreen extends StatefulWidget {
     super.key,
     required this.produto,
     required this.favoritoInicial,
+    this.quantidadeInicial = 0,
   });
 
   final Produto produto;
 
   /// Estado de favorito que a Home mantinha quando abriu esta tela.
   final bool favoritoInicial;
+
+  /// Quantidade que este item já tinha no orçamento, se houver.
+  final int quantidadeInicial;
 
   @override
   State<DetalhesScreen> createState() => _DetalhesScreenState();
@@ -29,20 +35,36 @@ class DetalhesScreen extends StatefulWidget {
 class _DetalhesScreenState extends State<DetalhesScreen> {
   late bool _favorito;
 
+  /// Quantidade escolhida no seletor — o estado principal desta tela.
+  late int _quantidade;
+
   @override
   void initState() {
     super.initState();
     // Começa espelhando a Home e passa a ser controlado por esta tela.
     _favorito = widget.favoritoInicial;
+    _quantidade = widget.quantidadeInicial > 0 ? widget.quantidadeInicial : 1;
   }
 
   void _alternarFavorito() {
     setState(() => _favorito = !_favorito);
   }
 
-  /// Fecha a tela devolvendo o estado atual para a Home.
+  void _alterarQuantidade(int novaQuantidade) {
+    setState(() => _quantidade = novaQuantidade);
+  }
+
+  /// Fecha a tela devolvendo apenas o favorito (nada vai para o orçamento).
   void _voltar() {
     Navigator.pop(context, RetornoDetalhes(favorito: _favorito));
+  }
+
+  /// Fecha a tela devolvendo também a quantidade escolhida no seletor.
+  void _adicionarAoOrcamento() {
+    Navigator.pop(
+      context,
+      RetornoDetalhes(favorito: _favorito, quantidade: _quantidade),
+    );
   }
 
   @override
@@ -150,7 +172,12 @@ class _DetalhesScreenState extends State<DetalhesScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _BarraInferior(produto: produto, onVoltar: _voltar),
+      bottomNavigationBar: _BarraOrcamento(
+        produto: produto,
+        quantidade: _quantidade,
+        onAlterarQuantidade: _alterarQuantidade,
+        onAdicionar: _adicionarAoOrcamento,
+      ),
     );
   }
 }
@@ -460,55 +487,92 @@ class _Entrega extends StatelessWidget {
   }
 }
 
-/// Barra fixa no rodapé com o preço e o caminho de volta ao catálogo.
-class _BarraInferior extends StatelessWidget {
-  const _BarraInferior({required this.produto, required this.onVoltar});
+/// Barra fixa no rodapé: seletor de quantidade, subtotal ao vivo e o botão
+/// que devolve o item para o orçamento da Home.
+class _BarraOrcamento extends StatelessWidget {
+  const _BarraOrcamento({
+    required this.produto,
+    required this.quantidade,
+    required this.onAlterarQuantidade,
+    required this.onAdicionar,
+  });
 
   final Produto produto;
-  final VoidCallback onVoltar;
+  final int quantidade;
+  final ValueChanged<int> onAlterarQuantidade;
+  final VoidCallback onAdicionar;
 
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
+    final disponivel = produto.disponivel;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
         color: AppTheme.superficie(context),
         border: Border(top: BorderSide(color: esquema.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          // Sem o `min`, a Column preencheria a altura disponível e a barra
+          // inferior cobriria a tela toda.
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: Column(
-                // Sem o `min`, a Column preencheria a altura disponível e a
-                // barra inferior cobriria a tela toda.
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Valor unitário',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: esquema.onSurfaceVariant,
-                    ),
+            Row(
+              children: [
+                SeletorQuantidade(
+                  quantidade: quantidade,
+                  maximo: disponivel ? produto.estoque : 1,
+                  habilitado: disponivel,
+                  onAlterar: onAlterarQuantidade,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Subtotal · $quantidade ${produto.unidade}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: esquema.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        // Recalculado a cada `setState` do seletor.
+                        formatarReal(produto.subtotal(quantidade)),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    produto.precoPorUnidade,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            ElevatedButton.icon(
-              onPressed: onVoltar,
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: const Text('Voltar'),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: disponivel ? onAdicionar : null,
+                    icon: Icon(
+                      disponivel ? Icons.add_shopping_cart : Icons.schedule,
+                      size: 19,
+                    ),
+                    label: Text(
+                      disponivel
+                          ? 'Adicionar ao orçamento'
+                          : 'Item sob encomenda',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

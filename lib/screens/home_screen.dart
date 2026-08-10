@@ -6,8 +6,10 @@ import 'package:primeiro_app/models/produto.dart';
 import 'package:primeiro_app/models/retorno_detalhes.dart';
 import 'package:primeiro_app/screens/detalhes_screen.dart';
 import 'package:primeiro_app/utils/formato.dart';
+import 'package:primeiro_app/widgets/barra_orcamento.dart';
 import 'package:primeiro_app/widgets/cartao_produto.dart';
 import 'package:primeiro_app/widgets/filtro_categorias.dart';
+import 'package:primeiro_app/widgets/folha_orcamento.dart';
 
 /// Primeira tela do app: a vitrine do catálogo.
 ///
@@ -43,6 +45,19 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Códigos dos produtos curtidos.
   final Set<String> _favoritos = <String>{};
 
+  /// Orçamento em montagem: código do produto -> quantidade.
+  final Map<String, int> _orcamento = <String, int>{};
+
+  /// Soma das quantidades de todos os itens do orçamento.
+  int get _itensOrcamento =>
+      _orcamento.values.fold(0, (soma, quantidade) => soma + quantidade);
+
+  /// Valor total do orçamento, recalculado a cada rebuild.
+  double get _totalOrcamento => _orcamento.entries.fold(
+    0,
+    (soma, item) => soma + Catalogo.porId(item.key).preco * item.value,
+  );
+
   /// Aplica filtro, recorte de favoritos e ordenação sobre o catálogo.
   List<Produto> get _produtosVisiveis {
     var lista = Catalogo.porCategoria(_categoria);
@@ -70,6 +85,28 @@ class _HomeScreenState extends State<HomeScreen> {
         _favoritos.add(produto.id);
       }
     });
+  }
+
+  void _removerDoOrcamento(String codigo) {
+    setState(() => _orcamento.remove(codigo));
+  }
+
+  /// Fecha o orçamento: confirma para o usuário e esvazia o estado.
+  void _enviarOrcamento() {
+    final total = formatarReal(_totalOrcamento);
+    final itens = pluralizar(_itensOrcamento, 'item', 'itens');
+
+    setState(() => _orcamento.clear());
+
+    // `remove` antes de `show` evita que o aviso entre numa fila de espera.
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Orçamento com $itens ($total) enviado ao comercial.'),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   void _limparFiltros() {
@@ -143,6 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       return CartaoProduto(
                         produto: produto,
                         favorito: _favoritos.contains(produto.id),
+                        quantidadeNoOrcamento: _orcamento[produto.id] ?? 0,
                         onToque: () => _abrirDetalhes(produto),
                         onAlternarFavorito: () => _alternarFavorito(produto),
                       );
@@ -151,6 +189,19 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+      // A barra só existe quando há algo no orçamento.
+      bottomNavigationBar: _orcamento.isEmpty
+          ? null
+          : BarraOrcamento(
+              itens: _itensOrcamento,
+              total: _totalOrcamento,
+              onVerItens: () => mostrarFolhaOrcamento(
+                context: context,
+                orcamento: _orcamento,
+                onRemover: _removerDoOrcamento,
+              ),
+              onEnviar: _enviarOrcamento,
+            ),
     );
   }
 
@@ -162,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => DetalhesScreen(
           produto: produto,
           favoritoInicial: _favoritos.contains(produto.id),
+          quantidadeInicial: _orcamento[produto.id] ?? 0,
         ),
       ),
     );
@@ -175,7 +227,25 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         _favoritos.remove(produto.id);
       }
+
+      if (retorno.incluiuNoOrcamento) {
+        _orcamento[produto.id] = retorno.quantidade;
+      }
     });
+
+    if (retorno.incluiuNoOrcamento) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              '${retorno.quantidade} ${produto.unidade} de ${produto.marca} '
+              'no orçamento.',
+            ),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    }
   }
 }
 

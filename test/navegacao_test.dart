@@ -48,8 +48,9 @@ void main() {
       findsWidgets,
     );
 
-    // ...e volta: a Home recebe o retorno e atualiza o contador de curtidos.
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Voltar'));
+    // ...e volta pelo botão da AppBar, que chama Navigator.pop com o
+    // resultado: a Home aplica o retorno e atualiza o contador de curtidos.
+    await tester.tap(find.byTooltip('Voltar ao catálogo'));
     await tester.pumpAndSettle();
 
     expect(find.text('Ficha técnica'), findsNothing);
