@@ -5,6 +5,7 @@ import 'package:primeiro_app/models/categoria.dart';
 import 'package:primeiro_app/models/produto.dart';
 import 'package:primeiro_app/models/retorno_detalhes.dart';
 import 'package:primeiro_app/screens/detalhes_screen.dart';
+import 'package:primeiro_app/screens/exercicios/exercicios_screen.dart';
 import 'package:primeiro_app/utils/formato.dart';
 import 'package:primeiro_app/widgets/barra_orcamento.dart';
 import 'package:primeiro_app/widgets/cartao_produto.dart';
@@ -143,6 +144,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: _abrirExercicios,
+            tooltip: 'Exercícios de performance',
+            icon: const Icon(Icons.school_outlined),
+          ),
+          IconButton(
             onPressed: widget.onAlternarTema,
             tooltip: widget.temaEscuro ? 'Usar tema claro' : 'Usar tema escuro',
             icon: Icon(
@@ -202,6 +208,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               onEnviar: _enviarOrcamento,
             ),
+    );
+  }
+
+  /// Abre o índice dos exercícios de performance e ciclo de vida.
+  void _abrirExercicios() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ExerciciosScreen()),
     );
   }
 

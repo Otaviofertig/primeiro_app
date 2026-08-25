@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+
+import 'package:primeiro_app/screens/exercicios/lista_logs_screen.dart';
+
+/// Índice dos exercícios de performance e ciclo de vida.
+///
+/// Cada linha empilha uma tela que demonstra um conceito isolado, sem misturar
+/// nada com o fluxo do catálogo.
+class ExerciciosScreen extends StatelessWidget {
+  const ExerciciosScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Exercícios')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          _ItemExercicio(
+            numero: 1,
+            titulo: 'O Otimizador de Listas',
+            descricao: 'ListView.builder e o conceito de viewport',
+            icone: Icons.list_alt,
+            cor: Colors.green.shade700,
+            destino: () => const ListaLogsScreen(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Linha clicável do índice: identifica o exercício e abre a tela do destino.
+class _ItemExercicio extends StatelessWidget {
+  const _ItemExercicio({
+    required this.numero,
+    required this.titulo,
+    required this.descricao,
+    required this.icone,
+    required this.cor,
+    required this.destino,
+  });
+
+  final int numero;
+  final String titulo;
+  final String descricao;
+  final IconData icone;
+  final Color cor;
+
+  /// Construtor da tela do exercício, chamado só quando a rota é empilhada.
+  final Widget Function() destino;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: cor,
+          foregroundColor: Colors.white,
+          child: Icon(icone, size: 20),
+        ),
+        title: Text(
+          'Exercício $numero — $titulo',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(descricao),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => destino()),
+        ),
+      ),
+    );
+  }
+}
