@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:primeiro_app/screens/exercicios/dashboard_grid_screen.dart';
 import 'package:primeiro_app/screens/exercicios/lista_logs_screen.dart';
+import 'package:primeiro_app/screens/exercicios/monitor_termico_screen.dart';
 
 /// Índice dos exercícios de performance e ciclo de vida.
 ///
@@ -32,6 +33,14 @@ class ExerciciosScreen extends StatelessWidget {
             icone: Icons.grid_view,
             cor: Colors.blue.shade700,
             destino: () => const DashboardGridScreen(),
+          ),
+          _ItemExercicio(
+            numero: 3,
+            titulo: 'O Guardião de Memória',
+            descricao: 'dispose() cancelando o Timer do initState()',
+            icone: Icons.thermostat,
+            cor: Colors.orange.shade800,
+            destino: () => const MonitorTermicoScreen(),
           ),
         ],
       ),
