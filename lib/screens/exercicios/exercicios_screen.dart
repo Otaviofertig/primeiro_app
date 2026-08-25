@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:primeiro_app/screens/exercicios/dashboard_grid_screen.dart';
 import 'package:primeiro_app/screens/exercicios/lista_logs_screen.dart';
 
 /// Índice dos exercícios de performance e ciclo de vida.
@@ -23,6 +24,14 @@ class ExerciciosScreen extends StatelessWidget {
             icone: Icons.list_alt,
             cor: Colors.green.shade700,
             destino: () => const ListaLogsScreen(),
+          ),
+          _ItemExercicio(
+            numero: 2,
+            titulo: 'O Dashboard em Grade',
+            descricao: 'GridView.builder e delegates de scroll',
+            icone: Icons.grid_view,
+            cor: Colors.blue.shade700,
+            destino: () => const DashboardGridScreen(),
           ),
         ],
       ),
