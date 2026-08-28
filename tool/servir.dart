@@ -1,4 +1,4 @@
-// Servidor HTTP mínimo para abrir o build web do catálogo no navegador.
+// Servidor HTTP mínimo para abrir o build web do supervisório no navegador.
 //
 // O `web/index.html` do projeto é apenas um template: ele só vira uma página
 // utilizável depois de `flutter build web`, e mesmo assim não abre por
@@ -47,7 +47,7 @@ Future<void> main(List<String> args) async {
   }
 
   final servidor = await HttpServer.bind(InternetAddress.loopbackIPv4, porta);
-  stdout.writeln('Catálogo servido em http://localhost:$porta');
+  stdout.writeln('Supervisório servido em http://localhost:$porta');
   stdout.writeln('Ctrl+C para encerrar.');
 
   await for (final requisicao in servidor) {
