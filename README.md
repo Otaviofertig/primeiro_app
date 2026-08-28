@@ -1,130 +1,132 @@
-# Suprindus — Catálogo Digital de Suprimentos Industriais
+# Supervisão Industrial — Protótipo de Supervisório de Máquinas
 
-Protótipo funcional em Flutter de um **catálogo digital de suprimentos
-industriais** (Opção B do desafio), pensado para uma distribuidora de
-Jaraguá do Sul que atende o parque metalmecânico e têxtil da região —
-o tipo de fornecedor que abastece empresas como WEG, Marisol e Malwee.
+Protótipo funcional em Flutter para **supervisão de máquinas**: o operador
+entra pelo portal de acesso, acompanha a telemetria dos sensores da planta em
+uma grade que se atualiza sozinha, abre o histórico de ocorrências e filtra os
+registros por gravidade.
 
-O comprador da indústria navega pelo catálogo por linha de produto, abre a
-ficha técnica do item, escolhe a quantidade e monta um orçamento — tudo
-offline, com os dados em memória.
+Desafio de aplicação integrada da disciplina de Desenvolvimento de Sistemas
+Móveis — reúne performance de scroll, fluxo assíncrono de dados, gerenciamento
+de ciclo de vida e componentização.
 
 ## Demonstração
 
-![Demonstração do app: filtro por categoria, curtidas, navegação para os detalhes, seletor de quantidade, orçamento e troca de tema](docs/demo.gif)
+<!-- Grave a tela e salve o arquivo como docs/demo.gif (ou docs/demo.mp4),
+     depois descomente a linha abaixo. -->
+<!-- ![Demonstração: login, dashboard, carregamento dos logs, filtro e SnackBar](docs/demo.gif) -->
 
-O GIF mostra, em ordem: filtro por linha de produto, curtir um item e filtrar
-pelos curtidos, `Navigator.push` para os detalhes, rolagem até a ficha técnica,
-seletor de quantidade recalculando o subtotal, retorno para a Home com
-`Navigator.pop` levando a quantidade, folha do orçamento, troca de tema e envio.
+## As quatro telas
 
-| Vitrine (tema claro) | Detalhes do item | Vitrine (tema escuro) |
-| --- | --- | --- |
-| ![Tela inicial no tema claro](docs/home-claro.png) | ![Tela de detalhes do produto](docs/detalhes.png) | ![Tela inicial no tema escuro](docs/home-escuro.png) |
+**Tela 1 — Portal de acesso ([login_screen.dart](lib/screens/login_screen.dart))**
 
-## O que o app faz
+Formulário com usuário e senha, validação antes de navegar e botão de ver/
+ocultar a senha. Qualquer usuário e senha preenchidos liberam o acesso — é um
+protótipo, não há autenticação real.
 
-**Tela 1 — Vitrine (`HomeScreen`)**
+**Tela 2 — Dashboard de sensores ([dashboard_screen.dart](lib/screens/dashboard_screen.dart))**
 
-- Cabeçalho institucional com indicadores do catálogo (itens, linhas, retirada).
-- Filtro horizontal por linha de produto: Motores, Automação, Transmissão,
-  Elétrica e EPI. Tocar na linha já ativa limpa o filtro.
-- Ordenação por menor preço e recorte "somente curtidos", com estado vazio
-  e botão para limpar os filtros.
-- Cartão de produto com capa colorida por categoria, marca, selo de estoque
-  (verde / âmbar para estoque crítico / vermelho para sob encomenda),
-  avaliação, preço por unidade e botão de curtir.
-- Rodapé com o resumo do orçamento em montagem, folha inferior com os itens
-  (e remoção individual) e envio ao comercial.
-- Botão na `AppBar` que alterna entre tema claro e escuro.
+Dez pontos de telemetria da planta em `GridView.builder`. O cabeçalho mostra o
+operador do turno e quantos sensores estão respondendo ao CLP; os valores se
+atualizam a cada 3 segundos. Tocar num cartão mostra a leitura completa.
 
-**Tela 2 — Detalhes (`DetalhesScreen`)**
+**Tela 3 — Histórico de logs ([logs_screen.dart](lib/screens/logs_screen.dart))**
 
-- Capa em gradiente com a cor da linha de produto e selos de destaque/curtido.
-- Preço unitário, avaliação e saldo de estoque.
-- Texto de aplicação industrial e ficha técnica completa (potência, tensão,
-  grau de proteção, certificado do EPI, etc.).
-- Prazo de entrega e condição de retirada.
-- Rodapé com seletor de quantidade (limitado pelo saldo em estoque), subtotal
-  recalculado a cada toque e botão que devolve o item para o orçamento.
-  Itens esgotados aparecem como "Item sob encomenda", com o botão desabilitado.
+Sessenta ocorrências em `ListView.builder`, cada uma num `ListTile` completo.
+Ao abrir, a tela consulta o "servidor de logs" com 2 segundos de atraso
+simulado e mostra um `CircularProgressIndicator` centralizado. O botão de
+filtro abre a tela 4 e aguarda o resultado.
 
-O catálogo tem 14 itens reais do dia a dia industrial, com dados coerentes
-(um redutor sob encomenda, EPIs em grande volume, motores WEG em estoque).
+**Tela 4 — Filtro por gravidade ([filtro_screen.dart](lib/screens/filtro_screen.dart))**
+
+Crítico, Alerta ou Info. Tocar numa categoria fecha a rota devolvendo o valor
+escolhido; voltar pela seta encerra sem resultado e nada muda na tela 3.
 
 ## Requisitos do desafio e onde eles estão
 
+### 1. Arquitetura e organização
+
 | Requisito | Onde está |
 | --- | --- |
-| 2 telas distintas | [home_screen.dart](lib/screens/home_screen.dart) e [detalhes_screen.dart](lib/screens/detalhes_screen.dart) |
-| `Navigator.push()` | [home_screen.dart:210](lib/screens/home_screen.dart#L210) — a rota é aguardada com `await` para receber o resultado |
-| `Navigator.pop()` | [detalhes_screen.dart:59](lib/screens/detalhes_screen.dart#L59) e [detalhes_screen.dart:64](lib/screens/detalhes_screen.dart#L64) — voltar e adicionar ao orçamento |
-| `Scaffold` nas duas telas | [home_screen.dart:124](lib/screens/home_screen.dart#L124) e [detalhes_screen.dart:75](lib/screens/detalhes_screen.dart#L75) |
-| `Row`, `Column` e `Container` | Toda a estruturação visual: cartões, etiquetas, ficha técnica, barras e cabeçalhos |
-| `StatefulWidget` + `setState()` | `AppCatalogo` (tema), `HomeScreen` (filtros, curtidas, orçamento) e `DetalhesScreen` (quantidade, curtida) |
+| `/models` — classes de negócio | [ocorrencia_model.dart](lib/models/ocorrencia_model.dart), [sensor_model.dart](lib/models/sensor_model.dart) |
+| `/themes` — estilos globais | [app_theme.dart](lib/themes/app_theme.dart) |
+| `/widgets` — componentes compartilhados | [botao_acao.dart](lib/widgets/botao_acao.dart), [cartao_indicador.dart](lib/widgets/cartao_indicador.dart), [campo_formulario.dart](lib/widgets/campo_formulario.dart), [linha_ocorrencia.dart](lib/widgets/linha_ocorrencia.dart) |
+| `/screens` — telas | as quatro telas acima |
+| Design system centralizado no `MaterialApp` | [main.dart:23-25](lib/main.dart#L23-L25) recebe `AppTheme.claro` / `AppTheme.escuro` |
+| Nenhuma cor ou raio codificado nas telas | conferível com `grep -rn "Colors\.\|Color(0x\|circular([0-9]" lib --include=*.dart \| grep -v "^lib/themes/"` — não retorna nada |
+| Componentização (DRY) | quatro widgets reutilizáveis, todos `StatelessWidget` com callback |
 
-Interações com `setState()`, em ordem de complexidade:
+### 2. Telas e fluxo de navegação
 
-1. **Troca de tema** — [main.dart:26](lib/main.dart#L26): a raiz do app guarda um
-   `bool` e o `MaterialApp` troca de `ThemeData`.
-2. **Curtir** — [home_screen.dart:82](lib/screens/home_screen.dart#L82): um
-   `Set<String>` com os códigos curtidos.
-3. **Filtro e ordenação** — [home_screen.dart:78](lib/screens/home_screen.dart#L78)
-   e [home_screen.dart:168](lib/screens/home_screen.dart#L168).
-4. **Seletor de quantidade** — [detalhes_screen.dart:54](lib/screens/detalhes_screen.dart#L54):
-   o subtotal é recalculado no `build` a cada toque no `+` / `-`.
-5. **Orçamento** — [home_screen.dart:224](lib/screens/home_screen.dart#L224): a
-   quantidade volta da segunda tela dentro de um `RetornoDetalhes` e alimenta um
-   `Map<String, int>` que redesenha o cartão, o rodapé e a folha de itens.
+| Requisito | Onde está |
+| --- | --- |
+| Login com inputs e `Navigator.push` | [login_screen.dart:46](lib/screens/login_screen.dart#L46) |
+| `GridView.builder` com 6+ cartões dinâmicos | [dashboard_screen.dart:124](lib/screens/dashboard_screen.dart#L124) — 10 sensores |
+| Botão do dashboard para os logs | [dashboard_screen.dart:113](lib/screens/dashboard_screen.dart#L113) e a ação da `AppBar` |
+| `ListView.builder` com 50+ ocorrências | [logs_screen.dart](lib/screens/logs_screen.dart) — 60 registros |
+| `ListTile` com leading/title/subtitle/trailing | [linha_ocorrencia.dart:37-81](lib/widgets/linha_ocorrencia.dart#L37-L81) |
+| Botão "Filtrar por Gravidade" | [logs_screen.dart:208](lib/screens/logs_screen.dart#L208) |
+| `Navigator.pop(context, filtro)` | [filtro_screen.dart:62](lib/screens/filtro_screen.dart#L62) |
+| `await` do retorno + filtro + `SnackBar` | [logs_screen.dart:74-92](lib/screens/logs_screen.dart#L74-L92) |
+
+### 3. Ciclo de vida e simulação de dados
+
+| Requisito | Onde está |
+| --- | --- |
+| `CircularProgressIndicator` centralizado | [logs_screen.dart:164](lib/screens/logs_screen.dart#L164) |
+| `initState()` + `Future.delayed` de 2 s | [logs_screen.dart:44-62](lib/screens/logs_screen.dart#L44-L62) |
+| `dispose()` dos controladores de texto | [login_screen.dart:34-40](lib/screens/login_screen.dart#L34-L40) |
+| `dispose()` de recurso aberto (`Timer`) | [dashboard_screen.dart:52-58](lib/screens/dashboard_screen.dart#L52-L58) |
+| `setState()` no `trailing` de um item | [logs_screen.dart:111](lib/screens/logs_screen.dart#L111) |
 
 ## Estrutura do projeto
 
 ```
 lib/
-├── main.dart                     # raiz do app e troca de tema (StatefulWidget)
+├── main.dart                       # raiz: instala o tema e abre o login
 ├── models/
-│   ├── categoria.dart            # enum das linhas de produto (rótulo, ícone, cor)
-│   ├── produto.dart              # item imutável do catálogo
-│   └── retorno_detalhes.dart     # objeto devolvido no Navigator.pop
-├── data/
-│   └── catalogo.dart             # os 14 itens em memória + filtros
-├── screens/
-│   ├── home_screen.dart          # tela 1: vitrine
-│   └── detalhes_screen.dart      # tela 2: ficha do produto
+│   ├── ocorrencia_model.dart       # OcorrenciaModel + enum Gravidade
+│   └── sensor_model.dart           # SensorModel + enum TipoSensor
+├── themes/
+│   └── app_theme.dart              # ThemeData global, tokens e cores semânticas
 ├── widgets/
-│   ├── cartao_produto.dart       # cartão da listagem
-│   ├── filtro_categorias.dart    # faixa de filtros
-│   ├── seletor_quantidade.dart   # - / valor / +
-│   ├── barra_orcamento.dart      # resumo no rodapé da Home
-│   ├── folha_orcamento.dart      # folha inferior com os itens
-│   ├── etiqueta.dart             # selo genérico
-│   └── etiqueta_estoque.dart     # selo de estoque com cor de semáforo
-├── theme/
-│   └── app_theme.dart            # temas claro e escuro, gradientes, contraste
-└── utils/
-    └── formato.dart              # formatação de real e plural em pt-BR
+│   ├── botao_acao.dart             # botão de ação com callback
+│   ├── cartao_indicador.dart       # card de indicador
+│   ├── campo_formulario.dart       # campo de texto padronizado
+│   └── linha_ocorrencia.dart       # ListTile do histórico
+└── screens/
+    ├── login_screen.dart           # tela 1
+    ├── dashboard_screen.dart       # tela 2
+    ├── logs_screen.dart            # tela 3
+    └── filtro_screen.dart          # tela 4
+
+test/
+├── fluxo_navegacao_test.dart       # encadeamento das quatro telas
+└── logs_ciclo_de_vida_test.dart    # carregamento, filtro e estado por item
 
 tool/
-└── servir.dart                   # servidor estático para abrir o build web
+└── servir.dart                     # servidor estático para abrir o build web
 ```
 
 Decisões que valem registro:
 
-- **O estado mora na tela, não nos widgets de apresentação.** `CartaoProduto`,
-  `SeletorQuantidade` e `FiltroCategorias` são `StatelessWidget` que recebem o
-  valor atual e devolvem a intenção por callback. Quem chama `setState()` é
-  sempre a tela dona daquele estado.
-- **A comunicação entre as telas usa a própria pilha de navegação.** Em vez de
-  um gerenciador de estado global, a tela de detalhes devolve um
-  `RetornoDetalhes` no `pop` e a Home aplica o resultado. Por isso a `AppBar`
-  da segunda tela tem um botão de voltar próprio: o botão padrão fecharia a
-  rota sem resultado.
-- **Sem dependências externas** além do Flutter: o catálogo é `const`, o preço é
-  formatado à mão e a identidade visual sai de `ColorScheme.fromSeed`.
+- **Cor com significado é tema, não literal.** As três faixas de gravidade e o
+  verde de "operando" vivem numa `ThemeExtension`, então acompanham a troca de
+  claro/escuro e são interpoladas nas transições como qualquer cor nativa do
+  `ThemeData`. Ícone de gravidade e de tipo de sensor também moram no tema, por
+  serem decisão de apresentação — o modelo carrega apenas a categoria.
+- **O estado mora na tela, não nos widgets de apresentação.** Os quatro widgets
+  de `/widgets` são `StatelessWidget`: recebem o valor atual e devolvem a
+  intenção por callback. Quem chama `setState()` é sempre a tela dona do estado.
+- **A comunicação entre telas usa a própria pilha de navegação.** Em vez de um
+  gerenciador de estado global, a tela de filtro devolve a gravidade no `pop` e
+  a tela de logs aplica o resultado depois do `await`.
+- **Modelos imutáveis.** Reconhecer um alarme não muta a ocorrência: gera uma
+  nova instância com `copyWith` e substitui aquele índice da lista.
+- **Sem dependências externas** além do Flutter.
 
 ## Como rodar
 
-Requer Flutter 3.44 ou superior (o projeto foi feito no 3.44.9 / Dart 3.12.2).
+Requer Flutter 3.44 ou superior (feito no 3.44.9 / Dart 3.12.2).
 
 ```bash
 flutter pub get
@@ -137,65 +139,39 @@ flutter run -d chrome    # abre direto numa aba do navegador
 ```bash
 flutter build web                  # gera build/web
 dart run tool/servir.dart          # http://localhost:8080
-dart run tool/servir.dart 9000     # outra porta
 ```
 
-**Abrir o `index.html` com dois cliques não funciona** — nem o de `web/`, nem o
-de `build/web/`:
+Abrir o `index.html` com dois cliques não funciona: `web/index.html` é o
+template do Flutter (tem o marcador `$FLUTTER_BASE_HREF`, substituído no build)
+e o `build/web/index.html` é recusado pelo navegador em `file://`, que bloqueia
+os módulos e o WebAssembly. Daí o [tool/servir.dart](tool/servir.dart), um
+servidor estático escrito só com `dart:io`.
 
-- `web/index.html` é o **template** do Flutter. Ele tem
-  `<base href="$FLUTTER_BASE_HREF">`, um marcador substituído durante o build, e
-  carrega `flutter_bootstrap.js`, arquivo que só passa a existir depois de
-  `flutter build web`.
-- Já o `build/web/index.html` é a página real, mas o navegador recusa carregar
-  os módulos e o WebAssembly por `file://`: é preciso servir por HTTP.
-
-Daí o [tool/servir.dart](tool/servir.dart): um servidor estático escrito só com
-`dart:io`, sem dependências, que entrega a pasta `build/web` com os tipos de
-conteúdo corretos (inclusive `application/wasm`) e reescreve o `<base href>`
-para `/` — assim o mesmo build serve para o GitHub Pages e para a máquina local.
-
-### Versão publicada
-
-O build de produção fica na branch `gh-pages`, servido pelo GitHub Pages em
-**https://otaviofertig.github.io/primeiro_app/** — abre em qualquer navegador,
-sem instalar nada. Para regerar:
-
-```bash
-flutter build web --release --base-href /primeiro_app/
-```
-
-Testes de widget:
+### Testes
 
 ```bash
 flutter test
 ```
 
-São 8 testes cobrindo a listagem, o filtro, a troca de tema, o
-`push`/`pop` entre as telas, o seletor de quantidade e o ciclo do orçamento:
+Nove casos, todos passando:
 
 ```
-test/widget_test.dart      # vitrine, filtro e tema
-test/navegacao_test.dart   # pilha de navegação e retorno do pop
-test/orcamento_test.dart   # seletor de quantidade e orçamento
+test/fluxo_navegacao_test.dart     # login → dashboard → logs → filtro e o pop
+test/logs_ciclo_de_vida_test.dart  # 2 s de carregamento, filtro + SnackBar, trailing
 ```
 
-## Organização do repositório
+## Histórico do repositório
 
-O trabalho foi feito em branches curtas, uma por etapa, com merge na `main`:
+Este repositório também guarda a entrega anterior da disciplina — o catálogo
+digital **Suprindus** —, preservada na tag `entrega/catalogo-suprindus` e na
+branch de mesmo nome:
 
-| Branch | Etapa |
-| --- | --- |
-| `feat/modelo-dados` | modelo de produto, catálogo e tema |
-| `feat/tela-home` | primeira tela, filtros e curtidas |
-| `feat/tela-detalhes` | segunda tela e navegação em pilha |
-| `feat/orcamento` | seletor de quantidade e orçamento |
-| `fix/acabamento-visual` | contraste, botão principal e identidade |
-| `docs/readme` | esta documentação e as mídias |
-| `feat/servidor-web` | servidor local do build e publicação no Pages |
-| `gh-pages` | apenas o build de produção servido pelo GitHub Pages |
+```bash
+git checkout entrega/catalogo-suprindus
+```
 
 ---
 
 Protótipo acadêmico — Desenvolvimento de Sistemas Móveis.
-As marcas citadas nos itens servem apenas para dar realismo ao catálogo.
+As marcas citadas nos sensores e nas ocorrências servem apenas para dar
+realismo ao cenário industrial.
